@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Autopilot</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root{
+  --bg:#12151b;
+  --surface:#1b1f28;
+  --surface-2:#232833;
+  --border:#2c313d;
+  --amber:#f2a94e;
+  --amber-dim:#7a5a2c;
+  --teal:#4fd1c5;
+  --red:#e8635d;
+  --text:#f1efe9;
+  --text-muted:#8a8f9b;
+  --text-faint:#5b6070;
+  --font-display:'Space Grotesk',sans-serif;
+  --font-body:'Inter',sans-serif;
+  --font-mono:'JetBrains Mono',monospace;
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-body);}
+#app{max-width:480px;margin:0 auto;min-height:100vh;position:relative;padding-bottom:100px;}
+
+/* Header */
+.header{padding:28px 20px 16px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);z-index:10;}
+.logo-row{display:flex;align-items:center;gap:10px;}
+.logo-mark{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,var(--amber),#c9812f);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.logo-mark svg{width:18px;height:18px;}
+.logo-text{font-family:var(--font-display);font-weight:700;font-size:20px;letter-spacing:-0.02em;}
+.tagline{color:var(--text-muted);font-size:13px;margin-top:6px;margin-left:44px;}
+
+/* Runway strip under header */
+.runway{height:3px;background:repeating-linear-gradient(90deg,var(--amber) 0 14px,transparent 14px 26px);opacity:0.55;}
+
+/* Tabs */
+.tabs{display:flex;gap:6px;padding:16px 20px 4px;overflow-x:auto;}
+.tab{font-family:var(--font-mono);font-size:12px;letter-spacing:0.03em;padding:8px 14px;border-radius:20px;border:1px solid var(--border);color:var(--text-muted);white-space:nowrap;cursor:pointer;background:transparent;flex-shrink:0;}
+.tab.active{background:var(--amber);border-color:var(--amber);color:#1b1204;font-weight:600;}
+
+/* Board */
+.board{padding:12px 20px 20px;display:flex;flex-direction:column;gap:10px;}
+.board-label{font-family:var(--font-mono);font-size:11px;color:var(--text-faint);letter-spacing:0.08em;text-transform:uppercase;margin:14px 2px 2px;}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;position:relative;}
+.card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;}
+.card.status-overdue::before{background:var(--red);}
+.card.status-urgent::before{background:var(--amber);}
+.card.status-soon::before{background:var(--amber-dim);}
+.card.status-normal::before{background:var(--text-faint);}
+.card.status-done::before{background:var(--teal);}
+
+.card-main{display:flex;align-items:center;gap:12px;padding:14px 14px 14px 18px;cursor:pointer;}
+.card-icon{font-size:20px;width:32px;text-align:center;flex-shrink:0;}
+.card-info{flex:1;min-width:0;}
+.card-title{font-weight:600;font-size:15px;line-height:1.3;}
+.card-sub{color:var(--text-muted);font-size:12px;margin-top:3px;}
+.card-count{font-family:var(--font-mono);font-size:13px;text-align:right;flex-shrink:0;min-width:64px;}
+.count-overdue{color:var(--red);}
+.count-urgent{color:var(--amber);}
+.count-soon{color:var(--amber-dim);}
+.count-normal{color:var(--text-faint);}
+.count-done{color:var(--teal);}
+.card-chevron{color:var(--text-faint);font-size:12px;transition:transform 0.2s;}
+.card.open .card-chevron{transform:rotate(90deg);}
+
+.card-detail{max-height:0;overflow:hidden;transition:max-height 0.25s ease;border-top:1px solid transparent;}
+.card.open .card-detail{max-height:500px;border-top:1px solid var(--border);}
+.detail-inner{padding:14px 18px 16px;}
+.detail-row{margin-bottom:10px;}
+.detail-label{font-family:var(--font-mono);font-size:10px;color:var(--text-faint);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px;}
+.detail-value{font-size:13.5px;color:var(--text);line-height:1.5;}
+.steps{margin:0;padding-left:18px;}
+.steps li{font-size:13.5px;color:var(--text);margin-bottom:5px;line-height:1.4;}
+.detail-actions{display:flex;gap:8px;margin-top:12px;}
+.btn-small{font-family:var(--font-body);font-size:12.5px;font-weight:600;padding:9px 14px;border-radius:8px;border:none;cursor:pointer;}
+.btn-done{background:var(--teal);color:#0a1f1c;}
+.btn-edit{background:var(--surface-2);color:var(--text);border:1px solid var(--border);}
+.btn-delete{background:transparent;color:var(--red);border:1px solid rgba(232,93,93,0.3);}
+
+/* Empty state */
+.empty{padding:60px 30px;text-align:center;}
+.empty-icon{font-size:32px;margin-bottom:10px;opacity:0.6;}
+.empty-title{font-family:var(--font-display);font-weight:600;font-size:16px;margin-bottom:6px;}
+.empty-text{color:var(--text-muted);font-size:13px;line-height:1.5;}
+
+/* FAB */
+.fab{position:fixed;bottom:24px;left:50%;transform:translateX(calc(-50% + 200px));width:56px;height:56px;border-radius:50%;background:var(--amber);border:none;color:#1b1204;font-size:26px;font-weight:600;cursor:pointer;box-shadow:0 6px 20px rgba(242,169,78,0.35);z-index:20;}
+@media(max-width:480px){.fab{transform:translateX(calc(-50% + 40vw));}}
+
+/* Modal */
+.overlay{position:fixed;inset:0;background:rgba(10,12,16,0.7);backdrop-filter:blur(2px);display:none;align-items:flex-end;justify-content:center;z-index:50;}
+.overlay.show{display:flex;}
+.modal{background:var(--surface);width:100%;max-width:480px;border-radius:18px 18px 0 0;padding:22px 20px 28px;max-height:88vh;overflow-y:auto;}
+.modal-title{font-family:var(--font-display);font-weight:700;font-size:18px;margin-bottom:16px;}
+.field{margin-bottom:14px;}
+.field label{display:block;font-size:12px;color:var(--text-muted);margin-bottom:6px;font-weight:500;}
+.field input,.field select,.field textarea{width:100%;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:11px 12px;color:var(--text);font-family:var(--font-body);font-size:14px;}
+.field textarea{resize:vertical;min-height:60px;}
+.cat-picker{display:flex;gap:8px;}
+.cat-btn{flex:1;padding:12px 6px;border-radius:9px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-muted);font-size:12px;cursor:pointer;text-align:center;}
+.cat-btn.active{border-color:var(--amber);color:var(--amber);background:rgba(242,169,78,0.1);}
+.modal-actions{display:flex;gap:10px;margin-top:18px;}
+.btn-primary{flex:1;background:var(--amber);color:#1b1204;border:none;border-radius:9px;padding:13px;font-weight:700;font-size:14px;cursor:pointer;}
+.btn-cancel{background:transparent;color:var(--text-muted);border:1px solid var(--border);border-radius:9px;padding:13px 16px;font-size:14px;cursor:pointer;}
+
+.loading{padding:60px;text-align:center;color:var(--text-faint);font-family:var(--font-mono);font-size:12px;}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <div class="logo-row">
+      <div class="logo-mark">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 2L2 19h20L12 2z" fill="#1b1204"/></svg>
+      </div>
+      <div class="logo-text">Autopilot</div>
+    </div>
+    <div class="tagline">Nicht „Denk daran". Sondern: hier ist der Weg.</div>
+  </div>
+  <div class="runway"></div>
+
+  <div class="tabs" id="tabs"></div>
+  <div class="board" id="board"></div>
+</div>
+
+<button class="fab" id="fabBtn">+</button>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle">Neue Sache hinterlegen</div>
+
+    <div class="field">
+      <label>Kategorie</label>
+      <div class="cat-picker" id="catPicker">
+        <button class="cat-btn" data-cat="Zuhause">🏠 Zuhause</button>
+        <button class="cat-btn" data-cat="Auto">🚗 Auto</button>
+        <button class="cat-btn" data-cat="Persönlich">📄 Persönlich</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Was ist es?</label>
+      <input type="text" id="fTitle" placeholder="z.B. Führerschein, TÜV, Waschmaschine kaputt">
+    </div>
+
+    <div class="field">
+      <label>Fällig am</label>
+      <input type="date" id="fDate">
+    </div>
+
+    <div class="field">
+      <label>Wiederholt sich</label>
+      <select id="fRepeat">
+        <option value="none">Nein, einmalig</option>
+        <option value="30">Monatlich</option>
+        <option value="365">Jährlich</option>
+        <option value="730">Alle 2 Jahre</option>
+        <option value="1825">Alle 5 Jahre</option>
+        <option value="3650">Alle 10 Jahre</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Notizen (optional)</label>
+      <textarea id="fNotes" placeholder="z.B. Vertragsnummer, besondere Hinweise..."></textarea>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-cancel" id="cancelBtn">Abbrechen</button>
+      <button class="btn-primary" id="saveBtn">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'autopilot-items-v1';
+let items = [];
+let activeTab = 'Alle';
+let editingId = null;
+
+// --- Wissensdatenbank: erkennt Stichworte und liefert Weg/Kosten/Schritte ---
+const KB = [
+  { m:/führerschein/i, wo:'Bürgeramt bzw. Führerscheinstelle deiner Stadt', kosten:'ca. 25–50 €', schritte:[
+    'Biometrisches Passfoto besorgen (falls nötig)','Online-Termin beim Bürgeramt buchen','Alten Führerschein und Personalausweis mitnehmen','Vor Ort Verlängerung beantragen'] },
+  { m:/personalausweis|ausweis(?!ung)/i, wo:'Bürgeramt / Einwohnermeldeamt', kosten:'ca. 37–60 €', schritte:[
+    'Biometrisches Passfoto besorgen','Termin online buchen','Alten Ausweis mitnehmen','Antrag vor Ort stellen, Abholung nach ca. 2–4 Wochen'] },
+  { m:/reisepass|pass\b/i, wo:'Bürgeramt / Passbehörde', kosten:'ca. 60–92 €', schritte:[
+    'Biometrisches Passfoto besorgen','Termin online buchen','Alten Pass mitnehmen','Antrag stellen, Bearbeitung dauert meist 3–4 Wochen'] },
+  { m:/tüv|hu\b|hauptuntersuchung/i, wo:'TÜV, DEKRA oder GTÜ-Prüfstelle in deiner Nähe', kosten:'ca. 120–150 €', schritte:[
+    'Prüfstelle in der Nähe suchen und Termin buchen','Fahrzeugschein mitnehmen','Vorab Beleuchtung, Reifen und Bremsen checken lassen','Bei Mängeln: Nachprüfung innerhalb 4 Wochen kostenlos'] },
+  { m:/kfz.?versicherung|autoversicherung/i, wo:'Bestehender Versicherer oder Vergleichsportal', kosten:'variiert, oft 200–800 €/Jahr', schritte:[
+    'Aktuellen Vertrag prüfen (Kündigungsfrist meist 1 Monat vor Ablauf)','Angebote vergleichen','Ggf. kündigen und neuen Vertrag abschließen'] },
+  { m:/versicherung/i, wo:'Bestehender Versicherer oder Vergleichsportal', kosten:'individuell', schritte:[
+    'Vertrag und Kündigungsfrist prüfen','Angebote vergleichen','Bei Bedarf wechseln oder verlängern'] },
+  { m:/inspektion/i, wo:'Vertragswerkstatt oder freie Werkstatt', kosten:'ca. 150–400 €', schritte:[
+    'Werkstatt-Termin vereinbaren','Serviceheft mitnehmen','Fahrzeug abgeben, meist 1 Tag Dauer'] },
+  { m:/reifen/i, wo:'Reifenhändler oder Werkstatt', kosten:'ca. 60–150 € pro Reifen', schritte:[
+    'Profiltiefe prüfen (min. 1,6 mm gesetzlich, empfohlen 3 mm)','Reifen online oder vor Ort vergleichen','Montagetermin vereinbaren'] },
+  { m:/waschmaschine|kühlschrank|geschirrspüler|herd|trockner|backofen/i, wo:'Kundendienst des Herstellers oder lokaler Reparaturservice', kosten:'ca. 80–200 € (je nach Defekt)', schritte:[
+    'Fehlersymptom bzw. Fehlercode notieren','Kurz prüfen: Stecker, Sicherung, Wasserzulauf','Hersteller-Kundendienst oder Reparaturservice in der Nähe suchen','Termin vereinbaren, ggf. Kostenvoranschlag einholen'] },
+  { m:/strom/i, wo:'Aktueller Anbieter oder Vergleichsportal', kosten:'individuell', schritte:[
+    'Vertrag und Preisgarantie prüfen','Tarife vergleichen','Bei Bedarf wechseln, alten Vertrag kündigen'] },
+  { m:/internet|dsl|glasfaser/i, wo:'Aktueller Anbieter oder Vergleichsportal', kosten:'individuell', schritte:[
+    'Vertragslaufzeit prüfen','Verfügbarkeit neuer Anbieter am Wohnort checken','Vergleichen und ggf. wechseln'] },
+  { m:/heizung/i, wo:'Schornsteinfeger bzw. Heizungsfachbetrieb', kosten:'ca. 100–300 €', schritte:[
+    'Wartungstermin mit Fachbetrieb vereinbaren','Zugang zum Heizraum sicherstellen','Protokoll aufbewahren (oft Pflicht)'] },
+  { m:/miet|wohnung/i, wo:'Vermieter bzw. Hausverwaltung', kosten:'individuell', schritte:[
+    'Vertragsunterlagen prüfen','Bei Fristen: rechtzeitig schriftlich melden','Rücksprache mit Vermieter halten'] },
+];
+function guidance(title){
+  for(const k of KB){ if(k.m.test(title)) return k; }
+  return { wo:'Zuständige Stelle je nach Thema recherchieren', kosten:'noch unbekannt', schritte:[
+    'Genau klären, was konkret erledigt werden muss','Zuständige Stelle oder Anbieter ermitteln','Termin oder Antrag organisieren','Frist im Blick behalten'] };
+}
+const CAT_ICON = { 'Zuhause':'🏠','Auto':'🚗','Persönlich':'📄' };
+
+function daysUntil(dateStr){
+  const today = new Date(); today.setHours(0,0,0,0);
+  const due = new Date(dateStr+'T00:00:00');
+  return Math.round((due-today)/86400000);
+}
+function statusOf(days){
+  if(days<0) return 'overdue';
+  if(days<=14) return 'urgent';
+  if(days<=30) return 'soon';
+  return 'normal';
+}
+function countLabel(days){
+  if(days<0) return `${Math.abs(days)}T überfällig`;
+  if(days===0) return 'heute fällig';
+  if(days===1) return 'morgen';
+  return `in ${days}T`;
+}
+
+async function loadItems(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    items = raw ? JSON.parse(raw) : [];
+  }catch(e){ items = []; }
+  render();
+}
+async function saveItems(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); }
+  catch(e){ console.error('Speichern fehlgeschlagen', e); }
+}
+
+function render(){
+  const tabsEl = document.getElementById('tabs');
+  const cats = ['Alle','Zuhause','Auto','Persönlich'];
+  tabsEl.innerHTML = cats.map(c=>`<button class="tab ${c===activeTab?'active':''}" data-tab="${c}">${c==='Alle'?'Alle':(CAT_ICON[c]+' '+c)}</button>`).join('');
+  tabsEl.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{activeTab=b.dataset.tab; render();});
+
+  const boardEl = document.getElementById('board');
+  let list = items.filter(it=>activeTab==='Alle'||it.category===activeTab);
+
+  if(list.length===0){
+    boardEl.innerHTML = `<div class="empty">
+      <div class="empty-icon">🛫</div>
+      <div class="empty-title">Noch nichts hinterlegt</div>
+      <div class="empty-text">Trag einmal Führerschein, TÜV, Verträge & Co. ein — Autopilot sagt dir dann, wann was zu tun ist und wie du es am einfachsten erledigst.</div>
+    </div>`;
+    return;
+  }
+
+  const active = list.filter(it=>!it.done).map(it=>({...it, days:daysUntil(it.dueDate)})).sort((a,b)=>a.days-b.days);
+  const done = list.filter(it=>it.done);
+
+  let html = '';
+  if(active.length){
+    html += `<div class="board-label">Als nächstes fällig</div>`;
+    html += active.map(cardHtml).join('');
+  }
+  if(done.length){
+    html += `<div class="board-label">Erledigt</div>`;
+    html += done.map(cardHtml).join('');
+  }
+  boardEl.innerHTML = html;
+
+  boardEl.querySelectorAll('.card-main').forEach(el=>{
+    el.onclick = ()=>{
+      const card = el.closest('.card');
+      card.classList.toggle('open');
+    };
+  });
+  boardEl.querySelectorAll('[data-action="done"]').forEach(el=>{
+    el.onclick=(e)=>{ e.stopPropagation(); markDone(el.dataset.id); };
+  });
+  boardEl.querySelectorAll('[data-action="edit"]').forEach(el=>{
+    el.onclick=(e)=>{ e.stopPropagation(); openEdit(el.dataset.id); };
+  });
+  boardEl.querySelectorAll('[data-action="delete"]').forEach(el=>{
+    el.onclick=(e)=>{ e.stopPropagation(); deleteItem(el.dataset.id); };
+  });
+}
+
+function cardHtml(it){
+  const status = it.done ? 'done' : statusOf(it.days);
+  const g = guidance(it.title);
+  const countText = it.done ? '✓ erledigt' : countLabel(it.days);
+  return `
+  <div class="card status-${status}" data-id="${it.id}">
+    <div class="card-main">
+      <div class="card-icon">${CAT_ICON[it.category]||'📌'}</div>
+      <div class="card-info">
+        <div class="card-title">${escapeHtml(it.title)}</div>
+        <div class="card-sub">${it.done? 'als erledigt markiert' : new Date(it.dueDate+'T00:00:00').toLocaleDateString('de-DE',{day:'2-digit',month:'short',year:'numeric'})}</div>
+      </div>
+      <div class="card-count count-${status}">${countText}</div>
+      <div class="card-chevron">▸</div>
+    </div>
+    <div class="card-detail">
+      <div class="detail-inner">
+        <div class="detail-row">
+          <div class="detail-label">Wo erledigen</div>
+          <div class="detail-value">${escapeHtml(g.wo)}</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-label">Kosten ca.</div>
+          <div class="detail-value">${escapeHtml(g.kosten)}</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-label">So gehst du vor</div>
+          <ol class="steps">${g.schritte.map(s=>`<li>${escapeHtml(s)}</li>`).join('')}</ol>
+        </div>
+        ${it.notes? `<div class="detail-row"><div class="detail-label">Notiz</div><div class="detail-value">${escapeHtml(it.notes)}</div></div>`:''}
+        <div class="detail-actions">
+          ${!it.done? `<button class="btn-small btn-done" data-action="done" data-id="${it.id}">Erledigt</button>`:''}
+          <button class="btn-small btn-edit" data-action="edit" data-id="${it.id}">Bearbeiten</button>
+          <button class="btn-small btn-delete" data-action="delete" data-id="${it.id}">Löschen</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function escapeHtml(s){ const d=document.createElement('div'); d.textContent=s??''; return d.innerHTML; }
+
+function markDone(id){
+  const it = items.find(i=>i.id===id);
+  if(!it) return;
+  if(it.repeat && it.repeat!=='none'){
+    const next = new Date(it.dueDate+'T00:00:00');
+    next.setDate(next.getDate()+parseInt(it.repeat,10));
+    it.dueDate = next.toISOString().slice(0,10);
+    it.done = false;
+  } else {
+    it.done = true;
+  }
+  saveItems(); render();
+}
+function deleteItem(id){
+  items = items.filter(i=>i.id!==id);
+  saveItems(); render();
+}
+function openEdit(id){
+  const it = items.find(i=>i.id===id);
+  if(!it) return;
+  editingId = id;
+  document.getElementById('modalTitle').textContent = 'Bearbeiten';
+  document.getElementById('fTitle').value = it.title;
+  document.getElementById('fDate').value = it.dueDate;
+  document.getElementById('fRepeat').value = it.repeat||'none';
+  document.getElementById('fNotes').value = it.notes||'';
+  document.querySelectorAll('.cat-btn').forEach(b=>b.classList.toggle('active', b.dataset.cat===it.category));
+  document.getElementById('overlay').classList.add('show');
+}
+
+// --- Modal Steuerung ---
+let selectedCat = 'Zuhause';
+document.querySelectorAll('.cat-btn').forEach(b=>{
+  b.onclick=()=>{ selectedCat=b.dataset.cat; document.querySelectorAll('.cat-btn').forEach(x=>x.classList.remove('active')); b.classList.add('active'); };
+});
+document.getElementById('fabBtn').onclick = ()=>{
+  editingId = null;
+  document.getElementById('modalTitle').textContent = 'Neue Sache hinterlegen';
+  document.getElementById('fTitle').value='';
+  document.getElementById('fDate').value='';
+  document.getElementById('fRepeat').value='none';
+  document.getElementById('fNotes').value='';
+  selectedCat='Zuhause';
+  document.querySelectorAll('.cat-btn').forEach((b,i)=>b.classList.toggle('active', i===0));
+  document.getElementById('overlay').classList.add('show');
+};
+document.getElementById('cancelBtn').onclick = ()=>{ document.getElementById('overlay').classList.remove('show'); };
+document.getElementById('overlay').onclick = (e)=>{ if(e.target.id==='overlay') e.target.classList.remove('show'); };
+
+document.getElementById('saveBtn').onclick = async ()=>{
+  const title = document.getElementById('fTitle').value.trim();
+  const date = document.getElementById('fDate').value;
+  const repeat = document.getElementById('fRepeat').value;
+  const notes = document.getElementById('fNotes').value.trim();
+  const activeCatBtn = document.querySelector('.cat-btn.active');
+  const category = activeCatBtn ? activeCatBtn.dataset.cat : selectedCat;
+
+  if(!title || !date){
+    alert('Bitte gib zumindest einen Titel und ein Datum an.');
+    return;
+  }
+
+  if(editingId){
+    const it = items.find(i=>i.id===editingId);
+    Object.assign(it, {title, dueDate:date, repeat, notes, category});
+  } else {
+    items.push({ id: 'it_'+Date.now()+'_'+Math.random().toString(36).slice(2,7), title, dueDate:date, repeat, notes, category, done:false });
+  }
+  await saveItems();
+  document.getElementById('overlay').classList.remove('show');
+  render();
+};
+
+document.getElementById('board').innerHTML = '<div class="loading">Autopilot startet …</div>';
+loadItems();
+</script>
+</body>
+</html>
